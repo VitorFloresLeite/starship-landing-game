@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Simulador hardcore de reentrada atmosférica, belly flop, manobra de flip e captura aérea do Starship da SpaceX pelos braços da Mechazilla.">
+  <meta name="theme-color" content="#05070c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305070c'/%3E%3Cpath d='M16 4c4 4 6 10 6 16v6H10v-6c0-6 2-12 6-16Z' fill='%23e2e8f0'/%3E%3Cpath d='M16 4c4 4 6 10 6 16v6h-4V4Z' fill='%23ff7a18'/%3E%3C/svg%3E">
+  <title>STARSHIP: REENTRADA — Simulador Orbital</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <main class="viewport" aria-label="Área do simulador Starship">
+    <canvas id="sim-canvas" aria-label="Simulação 2D de reentrada e pouso orbital do Starship"></canvas>
+
+    <!-- Tela inicial: título, botão INICIAR e botão discreto DEMONSTRAÇÃO -->
+    <aside id="home-menu" class="home-menu" aria-label="Menu inicial">
+      <div class="home-menu-inner">
+        <h1 class="home-title">STARSHIP: REENTRADA</h1>
+        <div class="home-menu-actions">
+          <button type="button" id="start-btn" class="start-btn">INICIAR</button>
+          <button type="button" id="demo-btn" class="demo-btn">DEMONSTRAÇÃO</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- HUD de telemetria estilo SpaceX (visível apenas durante o voo) -->
+    <div id="hud" class="hud" hidden>
+      <header class="hud-top">
+        <div class="hud-phase-block">
+          <span id="hud-phase" class="hud-phase">REENTRADA</span>
+          <span id="hud-time" class="hud-time">T+00:00</span>
+        </div>
+
+        <dl class="hud-metrics" aria-label="Telemetria de voo">
+          <div class="hud-metric">
+            <dt id="hud-alt-label">ALT</dt>
+            <dd id="hud-alt">11.8 km</dd>
+          </div>
+          <div class="hud-metric">
+            <dt>VEL V</dt>
+            <dd id="hud-vy">-250 m/s</dd>
+          </div>
+          <div class="hud-metric">
+            <dt>VEL H</dt>
+            <dd id="hud-vx">+1850 m/s</dd>
+          </div>
+          <div class="hud-metric">
+            <dt id="hud-mach-label">MACH / G</dt>
+            <dd id="hud-mach">M6.2 · 0.0G</dd>
+          </div>
+          <div class="hud-metric">
+            <dt>DIST. TORRE</dt>
+            <dd id="hud-dist">44.7 km →</dd>
+          </div>
+          <div class="hud-metric">
+            <dt>VENTO</dt>
+            <dd id="hud-wind">0.0 m/s •</dd>
+          </div>
+        </dl>
+
+        <div class="hud-actions" role="toolbar" aria-label="Ações de voo">
+          <button type="button" id="btn-demo" class="icon-btn" aria-label="Assistir piloto automático" title="Demonstração (Autopiloto)">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m10 8.5 6 3.5-6 3.5v-7Z" fill="currentColor"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-mute" class="icon-btn" aria-label="Silenciar áudio" aria-pressed="false" title="Áudio (M)">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/>
+            </svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+              <path d="m22 9-6 6"/>
+              <path d="m16 9 6 6"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-help" class="icon-btn" aria-label="Controles e física" title="Ajuda (?)">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M9.6 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.5 2.2-2.5 3.7"/>
+              <circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-restart" class="icon-btn" aria-label="Reiniciar tentativa" title="Reiniciar (R)">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-pause" class="icon-btn" aria-label="Pausar simulação" aria-pressed="false" title="Pausar (P)">
+            <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M8 5v14M16 5v14"/>
+            </svg>
+            <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor" hidden>
+              <path d="M7 5.5v13l11-6.5Z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section id="demo-panel" class="demo-panel" aria-label="Narração educativa do piloto automático" hidden>
+        <div class="demo-head">
+          <div class="demo-head-left">
+            <span id="demo-badge" class="demo-badge">ETAPA 1/7 · AUTOPILOTO</span>
+            <h2 id="demo-title" class="demo-title">REENTRADA TÉRMICA</h2>
+          </div>
+          <div class="demo-head-controls">
+            <button type="button" id="demo-speed-btn" class="demo-chip-btn" aria-pressed="false" aria-label="Alternar velocidade da demonstração">1×</button>
+            <button type="button" id="demo-vectors-btn" class="demo-chip-btn" aria-pressed="true" aria-label="Mostrar ou ocultar vetores de força">VETORES</button>
+          </div>
+        </div>
+        <div class="demo-body">
+          <p class="demo-line"><span class="demo-tag">AÇÃO</span><span id="demo-doing"></span></p>
+          <p class="demo-line"><span class="demo-tag">POR QUÊ</span><span id="demo-why"></span></p>
+        </div>
+        <div class="demo-footer">
+          <div class="demo-stages" role="group" aria-label="Saltar para fase da descida">
+            <button type="button" class="demo-stage-btn" data-demo-stage="REENTRY" aria-pressed="true">Reentrada</button>
+            <button type="button" class="demo-stage-btn" data-demo-stage="BELLY_FLOP" aria-pressed="false">Belly Flop</button>
+            <button type="button" class="demo-stage-btn" data-demo-stage="FLIP" aria-pressed="false">Flip</button>
+            <button type="button" class="demo-stage-btn" data-demo-stage="LANDING" aria-pressed="false">Captura</button>
+          </div>
+          <button type="button" id="demo-takeover-btn" class="demo-takeover-btn">ASSUMIR CONTROLE</button>
+        </div>
+      </section>
+
+      <section class="hud-systems" aria-label="Sistemas da nave">
+        <div class="thermal-panel">
+          <svg id="thermal-svg" class="thermal-svg" viewBox="0 0 64 116" role="img" aria-label="Integridade térmica das zonas Nariz, Barriga e Flaps">
+            <!-- Corpo dorsal em aço -->
+            <path d="M22 44 C22 25 27 10 32 5 C37 10 42 25 42 44 L42 98 L22 98 Z" fill="rgba(148,163,184,0.22)" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
+            <!-- Zona NARIZ -->
+            <path id="zone-nose-path" d="M32 5 C37 10 42 25 42 38 L22 38 C22 25 27 10 32 5 Z" fill="#22c55e" fill-opacity="0.72"/>
+            <!-- Zona BARRIGA (escudo térmico +x) -->
+            <path id="zone-belly-path" d="M33 38 L42 38 L42 96 L33 96 Z" fill="#22c55e" fill-opacity="0.72"/>
+            <!-- Zona FLAPS (dianteiro + traseiro) -->
+            <path id="zone-flaps-fwd" d="M21 24 L11 38 L21 42 Z" fill="#22c55e" fill-opacity="0.75"/>
+            <path id="zone-flaps-aft" d="M21 76 L9 95 L21 98 Z" fill="#22c55e" fill-opacity="0.75"/>
+            <path id="zone-flaps-aft-r" d="M43 76 L54 95 L43 98 Z" fill="#22c55e" fill-opacity="0.75"/>
+            <!-- Saias de motor -->
+            <rect x="24" y="98" width="16" height="8" rx="1.5" fill="rgba(203,213,225,0.35)"/>
+          </svg>
+          <div class="thermal-readouts">
+            <div class="zone-row">
+              <span class="zone-label">NARIZ</span>
+              <span id="zone-nose-val" class="zone-val">100%</span>
+            </div>
+            <div class="zone-row">
+              <span class="zone-label">BARRIGA</span>
+              <span id="zone-belly-val" class="zone-val">100%</span>
+            </div>
+            <div class="zone-row">
+              <span class="zone-label">FLAPS</span>
+              <span id="zone-flaps-val" class="zone-val">100%</span>
+            </div>
+            <div class="zone-row aoa-row">
+              <span class="zone-label">AoA</span>
+              <span id="hud-aoa" class="zone-val">70°</span>
+            </div>
+            <div class="aoa-track" aria-hidden="true">
+              <div class="aoa-safe-band"></div>
+              <div id="aoa-marker" class="aoa-marker"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="propulsion-panel">
+          <div class="raptors-row">
+            <div class="raptor-dots" aria-label="Status dos 3 motores Raptor">
+              <span id="raptor-dot-0" class="raptor-dot" title="Raptor 1"></span>
+              <span id="raptor-dot-1" class="raptor-dot" title="Raptor 2"></span>
+              <span id="raptor-dot-2" class="raptor-dot" title="Raptor 3"></span>
+            </div>
+            <span id="hud-engine-state" class="engine-state">OFF · 3 SEL</span>
+          </div>
+
+          <div class="bar-group">
+            <div class="bar-head">
+              <span>EMPUXO</span>
+              <span id="hud-throttle-val">75%</span>
+            </div>
+            <div class="bar-track bar-track-throttle">
+              <div class="throttle-deadzone" aria-hidden="true"></div>
+              <div id="hud-throttle-fill" class="bar-fill bar-fill-amber"></div>
+            </div>
+          </div>
+
+          <div class="bar-group">
+            <div class="bar-head">
+              <span>HEADER</span>
+              <span id="hud-fuel-val">100%</span>
+            </div>
+            <div class="bar-track">
+              <div id="hud-fuel-fill" class="bar-fill bar-fill-blue"></div>
+            </div>
+          </div>
+
+          <div class="bar-group">
+            <div class="bar-head">
+              <span>RCS</span>
+              <span id="hud-rcs-val">100%</span>
+            </div>
+            <div class="bar-track">
+              <div id="hud-rcs-fill" class="bar-fill bar-fill-steel"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="hud-warning" class="hud-warning" role="status" aria-live="polite" hidden></div>
+      <div id="flight-hint" class="flight-hint" hidden></div>
+      <div id="pause-banner" class="pause-banner" hidden>PAUSADO — P ou ESC para retomar</div>
+      <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
+    </div>
+
+    <!-- Controles multi-touch para mobile -->
+    <div id="touch-controls" class="touch-controls" aria-label="Controles táteis de voo" hidden>
+      <div class="touch-left">
+        <button type="button" id="btn-pitch-ccw" class="touch-btn touch-pitch" aria-label="Inclinar nariz para cima (anti-horário)">↺</button>
+        <button type="button" id="btn-pitch-cw" class="touch-btn touch-pitch" aria-label="Inclinar nariz para baixo (horário)">↻</button>
+      </div>
+
+      <div class="touch-right">
+        <div class="touch-throttle-wrap">
+          <span class="touch-throttle-label" aria-hidden="true">100%</span>
+          <div id="touch-throttle" class="touch-throttle" role="slider" tabindex="0" aria-label="Empuxo dos motores Raptor" aria-valuemin="25" aria-valuemax="100" aria-valuenow="75">
+            <div id="touch-throttle-fill" class="touch-throttle-fill"></div>
+            <div id="touch-throttle-knob" class="touch-throttle-knob"></div>
+          </div>
+          <span class="touch-throttle-label" aria-hidden="true">25%</span>
+        </div>
+
+        <div class="touch-engine-stack">
+          <button type="button" id="btn-engines" class="touch-btn touch-engines" aria-label="Alternar quantidade de motores ativos">3 MOT</button>
+          <button type="button" id="btn-ignite" class="touch-btn touch-ignite" aria-label="Ignição ou corte dos motores Raptor">IGNIÇÃO</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal nativo de Ajuda -->
+  <dialog id="help-dialog" class="modal" aria-labelledby="help-title">
+    <div class="modal-head">
+      <h1 id="help-title" class="modal-title">CONTROLES E FÍSICA HARDCORE</h1>
+      <button type="button" id="help-close-x" class="icon-btn" aria-label="Fechar ajuda">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <section class="help-section">
+        <h2>Comandos (Desktop)</h2>
+        <ul class="help-list">
+          <li><kbd>A</kbd> / <kbd>←</kbd> e <kbd>D</kbd> / <kbd>→</kbd> — Atitude manual (RCS, flaps e gimbal)</li>
+          <li><kbd>W</kbd> / <kbd>↑</kbd> e <kbd>S</kbd> / <kbd>↓</kbd> — Empuxo dos Raptors (mín. 25% – 100%)</li>
+          <li><kbd>Espaço</kbd> — Ignição / Corte dos motores (<code>SECO</code>)</li>
+          <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> ou <kbd>E</kbd> — Selecionar motores ativos (3 → 2 → 1)</li>
+          <li><kbd>R</kbd> reinicia · <kbd>P</kbd>/<kbd>Esc</kbd> pausa · <kbd>M</kbd> áudio</li>
+        </ul>
+      </section>
+
+      <section class="help-section">
+        <h2>Regras Reais da Descida</h2>
+        <ul class="help-list">
+          <li><strong>Janela térmica (AoA 56°–80°):</strong> abaixo de 54° o <em>Nariz</em> queima; acima de 82° os <em>Flaps</em> sofrem <em>burn-through</em> e perdem autoridade.</li>
+          <li><strong>Atraso hidráulico:</strong> flaps respondem com inércia (~0,32 s). Antecipe cada correção sob rajadas turbulentas.</li>
+          <li><strong>Spool-up &amp; Hover:</strong> Raptors levam <strong>0,60 s</strong> para atingir empuxo pleno (<em>spool-up</em>) e estrangulam até <strong>25%</strong> (1 Raptor central permite hover em ~39% para assentar nos braços).</li>
+          <li><strong>Captura na Mechazilla (sem pernas):</strong> os braços rastreiam e fecham automaticamente. Cruze acima dos <strong>142 m</strong> da torre (à esquerda), alinhe os pinos dianteiros em <code>|x| ≤ 4,5 m</code>, <code>|Vy| ≤ 3,0 m/s</code>, <code>|Vx| ≤ 1,5 m/s</code>, <code>|θ| ≤ 4,0°</code> e corte os motores (<code>SECO</code>). Colisão com mastro, braços, OLM ou solo é RUD.</li>
+        </ul>
+      </section>
+
+      <label class="toggle-row">
+        <input type="checkbox" id="toggle-touch-controls">
+        <span>Mostrar controles táteis na tela</span>
+      </label>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" id="help-resume-btn" class="btn-primary" autofocus>RETOMAR VOO</button>
+    </div>
+  </dialog>
+
+  <!-- Modal nativo de Relatório Técnico Pós-Voo -->
+  <dialog id="report-dialog" class="modal modal-report" aria-labelledby="report-title">
+    <div class="modal-head">
+      <div>
+        <span id="report-badge" class="report-badge">RUD</span>
+        <h1 id="report-title" class="modal-title">RELATÓRIO DE VOO</h1>
+      </div>
+      <div id="report-grade" class="report-grade" hidden>A</div>
+    </div>
+
+    <div class="modal-body">
+      <p id="report-cause" class="report-cause"></p>
+
+      <dl class="report-grid" aria-label="Dados finais do voo">
+        <div>
+          <dt>DESVIO TORRE</dt>
+          <dd id="rep-offset">0.0 m</dd>
+        </div>
+        <div>
+          <dt>VEL. VERTICAL</dt>
+          <dd id="rep-vy">0.0 m/s</dd>
+        </div>
+        <div>
+          <dt>VEL. HORIZONTAL</dt>
+          <dd id="rep-vx">0.0 m/s</dd>
+        </div>
+        <div>
+          <dt>INCLINAÇÃO</dt>
+          <dd id="rep-angle">0.0°</dd>
+        </div>
+        <div>
+          <dt>HEADER TANK</dt>
+          <dd id="rep-fuel">0%</dd>
+        </div>
+        <div>
+          <dt>ESCUDO (MIN)</dt>
+          <dd id="rep-tiles">0%</dd>
+        </div>
+        <div>
+          <dt>PICO °C / G</dt>
+          <dd id="rep-peak">0°C · 0G</dd>
+        </div>
+        <div>
+          <dt>TEMPO DE VOO</dt>
+          <dd id="rep-time">0.0 s</dd>
+        </div>
+      </dl>
+
+      <p id="report-record" class="report-record"></p>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" id="btn-report-home" class="btn-secondary">TELA INICIAL</button>
+      <button type="button" id="btn-report-demo" class="btn-secondary">VER AUTOPILOTO</button>
+      <button type="button" id="btn-report-retry" class="btn-primary" autofocus>TENTAR NOVAMENTE</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
