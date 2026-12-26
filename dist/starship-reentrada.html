@@ -1039,6 +1039,16 @@
       font-size: 0.74rem;
     }
 
+    .hud-actions {
+      gap: 0.22rem;
+    }
+
+    .hud-actions .icon-btn {
+      min-inline-size: 36px;
+      min-block-size: 36px;
+      padding: 0.2rem;
+    }
+
     .hud-systems {
       align-items: flex-end;
       gap: 0.4rem;
@@ -1135,8 +1145,8 @@
     }
 
     .hud-actions .icon-btn {
-      min-inline-size: 44px;
-      min-block-size: 44px;
+      min-inline-size: 40px;
+      min-block-size: 40px;
       padding: 0.25rem;
     }
 
@@ -1497,6 +1507,13 @@
         </dl>
 
         <div class="hud-actions" role="toolbar" aria-label="Ações de voo">
+          <button type="button" id="btn-home" class="icon-btn" aria-label="Voltar para a tela inicial" title="Tela inicial">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5 12 3l9 7.5"/>
+              <path d="M5.5 9.5V20h13V9.5"/>
+              <path d="M9.5 20v-6h5v6"/>
+            </svg>
+          </button>
           <button type="button" id="btn-demo" class="icon-btn" aria-label="Assistir piloto automático" title="Demonstração (Autopiloto)">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9"/>
@@ -7054,6 +7071,7 @@ function bootstrap() {
   const homeMenu = document.getElementById('home-menu');
   const startBtn = document.getElementById('start-btn');
   const demoBtn = document.getElementById('demo-btn');
+  const btnHome = document.getElementById('btn-home');
   const btnDemoHud = document.getElementById('btn-demo');
   const btnMute = document.getElementById('btn-mute');
   const btnHelp = document.getElementById('btn-help');
@@ -7223,13 +7241,16 @@ function bootstrap() {
     paused = false;
     pausedByHelp = false;
     reportShown = false;
+    reportDelay = 0;
+    accumulator = 0;
     sim = createSimulation({ disableWind: false });
     autopilot = createAutopilot();
     renderer.prepareHomeScene(sim);
     sound.silenceLoops();
     controls.setFlightActive(false);
-    demoOverlay.show(false);
+    syncDemoUi();
     hud.show(false);
+    hud.setOpacity(1);
     syncPauseUi();
     if (homeMenu) {
       homeMenu.hidden = false;
@@ -7288,6 +7309,13 @@ function bootstrap() {
   }
   if (demoBtn) {
     demoBtn.addEventListener('click', () => startNewFlight({ fromHome: true, isDemo: true }));
+  }
+  if (btnHome) {
+    btnHome.addEventListener('click', () => {
+      dialogs.closeHelp();
+      dialogs.closeReport();
+      returnToHome();
+    });
   }
   if (btnDemoHud) {
     btnDemoHud.addEventListener('click', () => {

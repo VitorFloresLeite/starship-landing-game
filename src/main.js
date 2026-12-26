@@ -190,13 +190,16 @@ function bootstrap() {
     paused = false;
     pausedByHelp = false;
     reportShown = false;
+    reportDelay = 0;
+    accumulator = 0;
     sim = createSimulation({ disableWind: false });
     autopilot = createAutopilot();
     renderer.prepareHomeScene(sim);
     sound.silenceLoops();
     controls.setFlightActive(false);
-    demoOverlay.show(false);
+    syncDemoUi();
     hud.show(false);
+    hud.setOpacity(1);
     syncPauseUi();
     if (homeMenu) {
       homeMenu.hidden = false;
@@ -256,7 +259,13 @@ function bootstrap() {
   if (demoBtn) {
     demoBtn.addEventListener('click', () => startNewFlight({ fromHome: true, isDemo: true }));
   }
-  if (btnHome) btnHome.addEventListener('click', returnToHome);
+  if (btnHome) {
+    btnHome.addEventListener('click', () => {
+      dialogs.closeHelp();
+      dialogs.closeReport();
+      returnToHome();
+    });
+  }
   if (btnDemoHud) {
     btnDemoHud.addEventListener('click', () => {
       if (demoMode) takeoverFromDemo();
