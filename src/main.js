@@ -20,6 +20,7 @@ function bootstrap() {
   const homeMenu = document.getElementById('home-menu');
   const startBtn = document.getElementById('start-btn');
   const demoBtn = document.getElementById('demo-btn');
+  const btnHome = document.getElementById('btn-home');
   const btnDemoHud = document.getElementById('btn-demo');
   const btnMute = document.getElementById('btn-mute');
   const btnHelp = document.getElementById('btn-help');
@@ -255,6 +256,7 @@ function bootstrap() {
   if (demoBtn) {
     demoBtn.addEventListener('click', () => startNewFlight({ fromHome: true, isDemo: true }));
   }
+  if (btnHome) btnHome.addEventListener('click', returnToHome);
   if (btnDemoHud) {
     btnDemoHud.addEventListener('click', () => {
       if (demoMode) takeoverFromDemo();
